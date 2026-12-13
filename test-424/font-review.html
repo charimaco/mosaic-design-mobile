@@ -1,0 +1,168 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>文字確認・修正用</title><style>body{font:15px system-ui;margin:10px;color:#173b38;background:#f5faf8}nav{position:sticky;top:0;background:#f5faf8;padding:8px;z-index:2}select{font:inherit;padding:8px}section{background:white;padding:8px;margin:12px 0;border:1px solid #cbdcd6;border-radius:8px}.scroll{overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #dce5e2;padding:5px;text-align:center;white-space:nowrap}th{font-size:12px}canvas{display:block;margin:auto;max-width:none;image-rendering:pixelated}h2{font-size:18px}small{color:#52645e}</style><h1>文字確認・修正用 A案</h1><p>4.24.13の実際の文字変換処理。横にスクロールすると全26文字を確認できます。</p><nav><label>高さ <select id="height"><option value="all">全サイズ 5〜30</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option></select></label> <label>文字 <select id="kind"><option value="all">大小両方</option><option value="upper">大文字</option><option value="lower">小文字</option></select></label></nav><main id="out"></main><script>const tinyGlyphs={
+ A:['010','101','111','101','101'],B:['110','101','110','101','110'],C:['011','100','100','100','011'],D:['110','101','101','101','110'],E:['111','100','110','100','111'],F:['111','100','110','100','100'],G:['011','100','101','101','011'],H:['101','101','111','101','101'],I:['111','010','010','010','111'],J:['001','001','001','101','010'],K:['101','101','110','101','101'],L:['100','100','100','100','111'],M:['101','111','111','101','101'],N:['101','111','111','111','101'],O:['010','101','101','101','010'],P:['110','101','110','100','100'],Q:['010','101','101','011','001'],R:['110','101','110','101','101'],S:['011','100','010','001','110'],T:['111','010','010','010','010'],U:['101','101','101','101','111'],V:['101','101','101','101','010'],W:['101','101','111','111','101'],X:['101','101','010','101','101'],Y:['101','101','010','010','010'],Z:['111','001','010','100','111'],
+ a:['000','011','101','101','011'],b:['100','110','101','101','110'],c:['000','011','100','100','011'],d:['001','011','101','101','011'],e:['000','010','111','100','011'],f:['011','100','110','100','100'],g:['011','101','011','001','110'],h:['100','110','101','101','101'],i:['010','000','010','010','010'],j:['001','000','001','101','010'],k:['100','101','110','101','101'],l:['110','010','010','010','011'],m:['000','110','111','101','101'],n:['000','110','101','101','101'],o:['000','010','101','101','010'],p:['110','101','110','100','100'],q:['011','101','011','001','001'],r:['000','110','101','100','100'],s:['000','011','110','001','110'],t:['010','111','010','010','011'],u:['000','101','101','101','011'],v:['000','101','101','101','010'],w:['000','101','111','111','101'],x:['000','101','010','010','101'],y:['101','101','011','001','110'],z:['000','111','010','100','111'],
+ '0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['110','001','010','100','111'],'3':['110','001','010','001','110'],'4':['101','101','111','001','001'],'5':['111','100','110','001','110'],'6':['011','100','110','101','010'],'7':['111','001','010','010','010'],'8':['010','101','010','101','010'],'9':['010','101','011','001','110'],
+ '!':['010','010','010','000','010'],'?':['110','001','010','000','010'],'.':['000','000','000','000','010'],'-':['000','000','111','000','000'],' ':['000','000','000','000','000']
+};
+const sevenGlyphs={
+ H:['10001','10001','10001','11111','10001','10001','10001'],
+ e:['00000','00000','01110','10001','11111','10000','01111'],
+ l:['11000','01000','01000','01000','01000','01000','00110'],
+ o:['00000','00000','01110','10001','10001','10001','01110'],
+ a:['00000','00000','01110','00001','01111','10001','01111'],
+ b:['10000','10000','10110','11001','10001','10001','11110'],
+ c:['00000','00000','01111','10000','10000','10000','01111'],
+ d:['00001','00001','01101','10011','10001','10001','01111'],
+ f:['00110','01000','11100','01000','01000','01000','01000'],
+ g:['00000','01111','10001','10001','01111','00001','01110'],
+ h:['10000','10000','10110','11001','10001','10001','10001'],
+ i:['00100','00000','01100','00100','00100','00100','01110'],
+ j:['00010','00000','00110','00010','00010','10010','01100'],
+ k:['10000','10000','10010','10100','11000','10100','10010'],
+ m:['00000','00000','11010','10101','10101','10101','10101'],
+ n:['00000','00000','10110','11001','10001','10001','10001'],
+ p:['00000','00000','11110','10001','11110','10000','10000'],
+ q:['00000','00000','01111','10001','01111','00001','00001'],
+ r:['00000','00000','10110','11001','10000','10000','10000'],
+ s:['00000','00000','01111','10000','01110','00001','11110'],
+ t:['01000','01000','11100','01000','01000','01001','00110'],
+ u:['00000','00000','10001','10001','10001','10011','01101'],
+ v:['00000','00000','10001','10001','10001','01010','00100'],
+ w:['00000','00000','10001','10001','10101','10101','01010'],
+ x:['00000','00000','10001','01010','00100','01010','10001'],
+ y:['00000','00000','10001','10001','01111','00001','01110'],
+ z:['00000','00000','11111','00010','00100','01000','11111']
+};
+function composePixelText(t,target,selected,W,H){
+ // Use a true 5x7 alphabet at 7 rows; for 5 rows use native 3x5 patterns.
+ let seven=target>=7,baseH=seven?7:5,glyphs=[...t].map(ch=>seven?(sevenGlyphs[ch]||tinyGlyphs[ch]?.map(row=>row.padEnd(5,'0'))):tinyGlyphs[ch]);
+ if(glyphs.some(g=>!g))throw Error('ドット文字未対応の文字があります。通常フォントを選んでください。');
+ let gw=seven?5:3,unit=target/baseH,w=Math.max(1,Math.ceil((glyphs.length*(gw+1)-1)*unit)),h=target;
+ let data=new Array(w*h).fill(-1);
+ glyphs.forEach((glyph,gi)=>{for(let yy=0;yy<baseH;yy++)for(let xx=0;xx<gw;xx++)if(glyph[yy]?.[xx]==='1'){
+ let x0=Math.round((gi*(gw+1)+xx)*unit),x1=Math.max(x0+1,Math.round((gi*(gw+1)+xx+1)*unit)),y0=Math.round(yy*unit),y1=Math.max(y0+1,Math.round((yy+1)*unit));
+ for(let y=y0;y<Math.min(h,y1);y++)for(let x=x0;x<Math.min(w,x1);x++)data[y*w+x]=selected;
+ }});
+ return {w,h,data};
+}
+
+const normalFiveCaps={"A":"01110/10001/11111/10001/10001","B":"11110/10001/11110/10001/11110","C":"01111/10000/10000/10000/01111","D":"11110/10001/10001/10001/11110","E":"1111/1000/1110/1000/1111","F":"1111/1000/1110/1000/1000","G":"01111/10000/10111/10001/01111","H":"10001/10001/11111/10001/10001","I":"111/010/010/010/111","J":"00111/00010/00010/10010/01100","K":"1001/1010/1100/1010/1001","L":"1000/1000/1000/1000/1111","M":"10001/11011/10101/10001/10001","N":"10001/11001/10101/10011/10001","O":"01110/10001/10001/10001/01110","P":"11110/10001/11110/10000/10000","Q":"01110/10001/10101/10010/01101","R":"11110/10001/11110/10100/10010","S":"01111/10000/01110/00001/11110","T":"11111/00100/00100/00100/00100","U":"10001/10001/10001/10001/01110","V":"10001/10001/10001/01010/00100","W":"10001/10001/10101/11011/10001","X":"10001/01010/00100/01010/10001","Y":"10001/01010/00100/00100/00100","Z":"11111/00010/00100/01000/11111"};
+const normalStrokeCaps={
+A:[[[0,4],[0,1],[1,0],[3,0],[4,1],[4,4]],[[0,2],[4,2]]],
+B:[[[0,4],[0,0],[3,0],[4,1],[3,2],[0,2]],[[3,2],[4,3],[3,4],[0,4]]],
+C:[[[4,0],[1,0],[0,1],[0,3],[1,4],[4,4]]],
+D:[[[0,0],[3,0],[4,1],[4,3],[3,4],[0,4],[0,0]]],
+E:[[[4,0],[0,0],[0,4],[4,4]],[[0,2],[3,2]]],
+F:[[[4,0],[0,0],[0,4]],[[0,2],[3,2]]],
+G:[[[4,0],[1,0],[0,1],[0,3],[1,4],[4,4],[4,2],[2,2]]],
+H:[[[0,0],[0,4]],[[4,0],[4,4]],[[0,2],[4,2]]],
+I:[[[0,0],[4,0]],[[2,0],[2,4]],[[0,4],[4,4]]],
+J:[[[1,0],[4,0],[4,3],[3,4],[1,4],[0,3]]],
+K:[[[0,0],[0,4]],[[4,0],[0,2],[4,4]]],
+L:[[[0,0],[0,4],[4,4]]],
+M:[[[0,4],[0,0],[2,2],[4,0],[4,4]]],
+N:[[[0,4],[0,0],[4,4],[4,0]]],
+O:[[[1,0],[3,0],[4,1],[4,3],[3,4],[1,4],[0,3],[0,1],[1,0]]],
+P:[[[0,4],[0,0],[3,0],[4,1],[3,2],[0,2]]],
+Q:[[[1,0],[3,0],[4,1],[4,3],[3,4],[1,4],[0,3],[0,1],[1,0]],[[2,3],[4,4]]],
+R:[[[0,4],[0,0],[3,0],[4,1],[3,2],[0,2]],[[2,2],[4,4]]],
+S:[[[4,0],[1,0],[0,1],[1,2],[3,2],[4,3],[3,4],[0,4]]],
+T:[[[0,0],[4,0]],[[2,0],[2,4]]],
+U:[[[0,0],[0,3],[1,4],[3,4],[4,3],[4,0]]],
+V:[[[0,0],[0,1],[2,4],[4,1],[4,0]]],
+W:[[[0,0],[0,4],[2,2],[4,4],[4,0]]],
+X:[[[0,0],[4,4]],[[4,0],[0,4]]],
+Y:[[[0,0],[2,2],[4,0]],[[2,2],[2,4]]],
+Z:[[[0,0],[4,0],[0,4],[4,4]]]
+};
+const normalExtraFive={
+'0':'01110/10001/10001/10001/01110','1':'010/110/010/010/111','2':'11110/00001/01110/10000/11111','3':'11110/00001/01110/00001/11110','4':'10001/10001/11111/00001/00001','5':'11111/10000/11110/00001/11110','6':'01111/10000/11110/10001/01110','7':'11111/00001/00010/00100/00100','8':'01110/10001/01110/10001/01110','9':'01110/10001/01111/00001/11110','&':'01100/10010/01100/10010/01101',':':'0/1/0/1/0',',':'00/00/00/01/10','+':'000/010/111/010/000','/':'00001/00010/00100/01000/10000'
+};
+function normalMasterGlyph(ch,h,color){
+ if(ch===' ')return {w:Math.max(1,Math.round(h*.35)),h,data:new Array(Math.max(1,Math.round(h*.35))*h).fill(-1)};
+ let base=normalFiveCaps[ch]?.split('/')||normalExtraFive[ch]?.split('/')||tinyGlyphs[ch];
+ if(!base)return null;
+ if(h>=7&&sevenGlyphs[ch]&&/[a-z]/.test(ch))base=sevenGlyphs[ch];
+ let bw=base[0].length,bh=base.length,w=Math.max(bw,Math.round(bw*h/bh*.85)),data=new Array(w*h).fill(-1);
+ if(h===5)w=bw,data=new Array(w*h).fill(-1);
+ const put=(x,y)=>{if(x>=0&&x<w&&y>=0&&y<h)data[y*w+x]=color};
+ if(h>5&&normalStrokeCaps[ch]){
+ if(['I','T','M','V','W','X','Y'].includes(ch)&&w%2===0){w++;data=new Array(w*h).fill(-1)}
+ for(const path of normalStrokeCaps[ch])for(let i=1;i<path.length;i++){let [x0,y0]=path[i-1],[x1,y1]=path[i];x0=Math.round(x0*(w-1)/4);x1=Math.round(x1*(w-1)/4);y0=Math.round(y0*(h-1)/4);y1=Math.round(y1*(h-1)/4);let dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx+dy;while(true){put(x0,y0);if(x0===x1&&y0===y1)break;let e=2*err;if(e>=dy){err+=dy;x0+=sx}if(e<=dx){err+=dx;y0+=sy}}}
+ }else{
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(base[Math.floor(y*bh/h)][Math.floor(x*bw/w)]==='1')put(x,y);
+ }
+ return {w,h,data};
+}
+function composeSimpleLine(t,h,color){
+ const pieces=Array.from(t,ch=>{
+ if(ch===' ')return {w:Math.max(1,Math.round(h/3)),h,data:new Array(Math.max(1,Math.round(h/3))*h).fill(-1)};
+ if(ch==='l'||ch==='I'){let w=Math.max(1,Math.round(h/12));return {w,h,data:new Array(w*h).fill(color)}}
+ if(ch==='i'){let w=Math.max(1,Math.round(h/12)),data=new Array(w*h).fill(-1);for(let y=0;y<h;y++)if(y===0||y>=Math.max(2,Math.round(h*.35)))for(let x=0;x<w;x++)data[y*w+x]=color;return {w,h,data}}
+ if(h>=5){let g=normalMasterGlyph(ch,h,color);if(g)return g}
+ return composeNormalLine(ch,h,color);
+ });
+ let gap=Math.max(1,Math.round(h/10)),w=pieces.reduce((s,p)=>s+p.w,0)+gap*Math.max(0,pieces.length-1),data=new Array(w*h).fill(-1),offset=0;
+ for(const p of pieces){for(let y=0;y<h;y++)for(let x=0;x<p.w;x++)data[y*w+offset+x]=p.data[y*p.w+x];offset+=p.w+gap}return {w,h,data};
+}
+function composeNormalLine(t,target,colorIndex){
+ if(target>=5&&target<=15&&Array.from(t).every(ch=>normalFiveCaps[ch]||normalExtraFive[ch]||tinyGlyphs[ch])){
+ const pieces=Array.from(t,ch=>normalMasterGlyph(ch,target,colorIndex)),gap=Math.max(1,Math.round(target/9)),w=pieces.reduce((s,p)=>s+p.w,0)+gap*(pieces.length-1),data=new Array(w*target).fill(-1);let offset=0;
+ for(const p of pieces){for(let y=0;y<target;y++)for(let x=0;x<p.w;x++)data[y*w+offset+x]=p.data[y*p.w+x];offset+=p.w+gap}return {w,h:target,data};
+ }
+ // Render each glyph separately at a common baseline, preserving at least one blank column.
+ const fs=128, font='normal '+fs+'px sans-serif', chars=Array.from(t);
+ let glyphs=[], minY=Infinity,maxY=-1;
+ for(const ch of chars){
+ let s=document.createElement('canvas'),q=s.getContext('2d');q.font=font;
+ s.width=Math.ceil(q.measureText(ch).width)+fs*2;s.height=fs*3;q=s.getContext('2d');q.font=font;q.textBaseline='alphabetic';q.fillText(ch,fs,fs*2);
+ let p=q.getImageData(0,0,s.width,s.height).data,x0=s.width,x1=-1,y0=s.height,y1=-1;
+ for(let y=0;y<s.height;y++)for(let x=0;x<s.width;x++)if(p[(y*s.width+x)*4+3]>=80){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ if(x1>=x0){minY=Math.min(minY,y0);maxY=Math.max(maxY,y1)}
+ glyphs.push({s,x0,x1,y0,y1,ch});
+ }
+ if(maxY<minY)throw Error('文字を描画できませんでした');
+ let scale=target/(maxY-minY+1),gap=Math.max(1,Math.round(target/9)),selected=colorIndex;
+ let widths=glyphs.map(g=>g.x1<g.x0?Math.max(1,Math.round(target*.35)):Math.max(target===5&&g.ch==='M'?5:target===7&&['H','e','o'].includes(g.ch)?5:/[oO0]/.test(g.ch)&&target>=5?3:1,Math.round((g.x1-g.x0+1)*scale)));
+ let w=widths.reduce((a,b)=>a+b,0)+gap*(glyphs.length-1),h=target;
+ let data=new Array(w*h).fill(-1),offset=0;
+ glyphs.forEach((g,i)=>{let gw=widths[i];if(g.x1>=g.x0){
+ let s=document.createElement('canvas');s.width=gw;s.height=h;let q=s.getContext('2d');q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(g.s,g.x0,minY,g.x1-g.x0+1,maxY-minY+1,0,0,gw,h);
+ let p=q.getImageData(0,0,gw,h).data;for(let y=0;y<h;y++)for(let x=0;x<gw;x++)if(p[(y*gw+x)*4+3]>=85)data[y*w+offset+x]=selected;
+ // At very small sizes use legibility-preserving glyph masks for vulnerable letters.
+ if(target===7&&['H','e','o'].includes(g.ch)&&sevenGlyphs[g.ch]){
+ let mask=sevenGlyphs[g.ch],left=Math.max(0,Math.floor((gw-5)/2));
+ for(let y=0;y<h;y++)for(let x=0;x<gw;x++)data[y*w+offset+x]=-1;
+ for(let y=0;y<7;y++)for(let x=0;x<gw;x++)if(mask[y][Math.min(4,Math.round(x*4/Math.max(1,gw-1)))]==='1')data[y*w+offset+x]=selected;
+ }
+ if(target===5&&g.ch==='M'){
+ const mask=['10001','11011','10101','10001','10001'];
+ for(let y=0;y<5;y++)for(let x=0;x<gw;x++)data[y*w+offset+x]=mask[y][Math.round(x*4/Math.max(1,gw-1))]==='1'?selected:-1;
+ }
+ if(/[oO0]/.test(g.ch)&&gw>=3&&target>=5){let top=Math.max(0,Math.round((g.y0-minY)*scale)),bottom=Math.min(h-1,Math.ceil((g.y1-minY+1)*scale)-1);if(bottom-top>=2){let cy=Math.floor((top+bottom)/2),cx=Math.floor(gw/2);data[cy*w+offset+cx]=-1;}}
+ }offset+=gw+gap});
+
+return {w,h,data};
+}
+// Consistent cap height, x-height and cell scale for Latin lettering.
+function balancedLatinLine(t,h,color,style){
+ if(h<5||h>30||!Array.from(t).every(ch=>/[A-Za-z0-9 ]/.test(ch)))return (style==='pixel'?composePixelText:style==='simple'?composeSimpleLine:composeNormalLine)(t,h,color,300,300);
+ const desc=Math.max(1,Math.round(h*.2)),baseline=h-1-desc,cap=baseline+1,xheight=Math.max(3,Math.round(cap*.72));
+ const pieces=Array.from(t,ch=>{
+ if(ch===' ')return {w:Math.max(1,Math.round(cap*.35)),data:[]};
+ let lower=/[a-z]/.test(ch),down=/[gpqy]/.test(ch),asc=/[bdfhklitj]/.test(ch),gh=lower?(down?xheight+desc:asc?cap:xheight):cap;
+ if(ch==='j')gh=h;
+ let g=(style==='pixel'?composePixelText:style==='simple'?composeSimpleLine:composeNormalLine)(ch,Math.max(5,gh),color,300,300);
+ let xs=[],ys=[];for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++)if(g.data[y*g.w+x]>=0){xs.push(x);ys.push(y)}
+ if(!xs.length)return {w:1,data:new Array(h).fill(-1)};
+ let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sw=x1-x0+1,sh=y1-y0+1;
+ let ratio=/[ilI]/.test(ch)?Math.min(.4,sw/sh):/[MWmw]/.test(ch)?.9:/[HT]/.test(ch)?.68:Math.min(.82,sw/sh);
+ let w=Math.max(1,Math.round(gh*ratio)),top=down||ch==='j'?h-gh:cap-gh,data=new Array(w*h).fill(-1);
+ for(let y=0;y<gh;y++)for(let x=0;x<w;x++){let sx=x0+Math.round(x*(sw-1)/Math.max(1,w-1)),sy=y0+Math.round(y*(sh-1)/Math.max(1,gh-1));if(g.data[sy*g.w+sx]>=0)data[(top+y)*w+x]=color}
+ // Ensure narrow strokes survive resampling.
+ if(!data.includes(color))for(let y=top;y<top+gh;y++)data[y*w+Math.floor(w/2)]=color;
+ return {w,data};
+ });let gap=Math.max(1,Math.round(cap/9)),w=pieces.reduce((s,p)=>s+p.w,0)+gap*Math.max(0,pieces.length-1),data=new Array(w*h).fill(-1),off=0;for(let p of pieces){for(let y=0;y<h;y++)for(let x=0;x<p.w;x++)if(p.data[y*p.w+x]>=0)data[y*w+off+x]=color;off+=p.w+gap}return {w,h,data};
+}
+
+const names={pixel:'ドット',normal:'通常',simple:'シンプル'};function render(){let hs=document.getElementById('height').value,kind=document.getElementById('kind').value,root=document.getElementById('out');root.replaceChildren();for(let h of hs==='all'?Array.from({length:26},(_,i)=>i+5):[+hs]){let sec=document.createElement('section');let title=document.createElement('h2');title.textContent=h+'マス';sec.append(title);for(let chars of kind==='all'?['ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz']:[kind==='upper'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'abcdefghijklmnopqrstuvwxyz']){let wrap=document.createElement('div');wrap.className='scroll';let table=document.createElement('table'),head=table.insertRow();head.insertCell().textContent='フォント';for(let ch of chars)head.insertCell().textContent=ch;for(let st of Object.keys(names)){let row=table.insertRow();row.insertCell().textContent=names[st];for(let ch of chars){let g=balancedLatinLine(ch,h,0,st),cv=document.createElement('canvas'),s=4;cv.width=g.w*s;cv.height=h*s;cv.style.width=cv.width+'px';cv.style.height=cv.height+'px';let ctx=cv.getContext('2d');for(let y=0;y<h;y++)for(let x=0;x<g.w;x++){ctx.fillStyle=g.data[y*g.w+x]===0?'#168477':'#fff';ctx.fillRect(x*s,y*s,s,s);ctx.strokeStyle='#ccd5d2';ctx.lineWidth=.4;ctx.strokeRect(x*s,y*s,s,s)}row.insertCell().append(cv)}}wrap.append(table);sec.append(wrap)}root.append(sec)}}document.querySelectorAll('select').forEach(e=>e.onchange=render);render();</script></html>
